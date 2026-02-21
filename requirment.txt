@@ -1,0 +1,65 @@
+PROJECT TITLE: DISTRIBUTED E-COMMERCE MICROSERVICES SYSTEM (JAVA/SPRING)
+PROJECT OVERVIEW & PROBLEM STATEMENT
+The goal is to move away from a monolithic "all-in-one" application to a
+resilient, distributed system. In this scenario, the "Order Service" must
+not crash if the "Notification Service" is down. We need to handle high
+concurrency during peak shopping hours while ensuring that stock levels
+remain accurate and payments are processed reliably.
+
+SYSTEM ARCHITECTURE
+The system follows a "Service-per-Database" pattern to ensure independence.
+
+Order Service (Entry Point)
+
+Inventory Service (Stock Management)
+
+Payment Service (Transaction Handler)
+
+Notification Service (Email/SMS Alerts)
+
+API Gateway (Routing & Security)
+
+COMMUNICATION STRATEGY (SYNC vs ASYNC)
+
+Synchronous (REST + Feign): Used when an immediate response is critical.
+Example: The Order Service calls the Inventory Service to verify stock
+before allowing the user to click "Buy."
+
+Asynchronous (Apache Kafka): Used for non-blocking downstream tasks.
+Example: Once an order is confirmed, the Order Service publishes an
+'ORDER_PLACED' event. The Payment and Notification services consume this
+event at their own pace.
+
+CONCURRENCY & THREADING MODEL
+To handle thousands of concurrent orders efficiently, we implement:
+
+Virtual Threads (Java 21): Enable 'spring.threads.virtual.enabled=true'
+to handle massive I/O throughput without thread exhaustion.
+
+Optimistic Locking: Using @Version in Spring Data JPA to prevent
+"Lost Updates" when two threads try to deduct the same stock item.
+
+CompletableFuture: Used within the Notification Service to trigger
+external API calls (like SendGrid) in parallel without blocking the
+main Kafka consumer loop.
+
+RESILIENCE & OBSERVABILITY
+
+Circuit Breaker (Resilience4j): Prevents the Order Service from
+hanging if the Inventory Service is slow or unresponsive.
+
+Distributed Tracing: Uses Micrometer Tracing and Zipkin to track
+a single Order ID as it travels through different service logs.
+
+Dead Letter Queue (DLQ): If a Payment fails due to a network error,
+the message is moved to a 'payment-retry' Kafka topic for later processing.
+
+TECH STACK SUMMARY:
+
+Backend: Java 21, Spring Boot 3.x, Spring Cloud
+
+Messaging: Apache Kafka
+
+Persistence: PostgreSQL, Redis (Caching)
+
+Tools: Docker, Zipkin, Maven
